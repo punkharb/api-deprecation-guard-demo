@@ -61,7 +61,7 @@
   .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .app { border-radius: 12px; padding: 12px 14px; border: 2px solid transparent; background: var(--gray-bg); transition: background .2s, border-color .2s; }
   .app .name { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-  .tag { font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+  .tag { font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; }
   .app.broken { background: var(--red-bg); border-color: var(--red); } .app.broken .tag { background: var(--red); color: #fff; }
   .app.warned { background: var(--amber-bg); border-color: var(--amber); } .app.warned .tag { background: var(--amber); color: #fff; }
   .app.safe .tag { background: #fff; color: var(--muted); }
@@ -103,6 +103,8 @@
   .case-measure { margin: 8px 0 0; overflow-wrap: anywhere; }
   #case-impact { font-weight: 700; color: #14613d; }
   #case-impact[data-failed="true"] { color: #a02119; }
+  @media (max-width: 960px) { .play { grid-template-columns: minmax(0, 1fr); } textarea { height: 270px; } }
+  @media (max-width: 540px) { nav { padding: 8px 12px; flex-wrap: wrap; } nav .brand { width: 100%; } main { padding: 16px; } .apps, .grid2 { grid-template-columns: 1fr; } .app .name { flex-wrap: wrap; } }
   @media (max-width: 700px) { .case-flow { grid-template-columns: 1fr 1fr; } .case-panel { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -153,12 +155,11 @@
     <div class="arrow">→</div>
     <div class="box step ours"><span class="pill us">ของเรา</span><b>แจ้ง + ติดตาม</b><span>แผน: สรุปใน PR และติดตามทีมที่ต้องย้าย</span></div>
   </div>
-  <div class="try"><b>ลองเอง (แท็บ "ลองเอง ▶")</b>
+  <div class="try"><b>ลองเอง: ใช้ออเดอร์ Shopee จำลองชุดเดียวกัน</b>
     <ol>
-      <li>กดปุ่ม scenario ด้านบน editor หรือ<b>พิมพ์แก้ YAML เอง</b> — เช่นลบบรรทัด <code>phone</code></li>
-      <li>ดูฝั่ง <b>oasdiff</b>: PR ถูกบล็อกไหม</li>
-      <li>ดูฝั่ง <b>ของเรา</b>: แอปไหนเป็นสีแดง (พัง) สีส้ม (ต้องย้าย) สีเทา (ไม่โดน)</li>
-      <li>ติ๊ก checkbox ว่าแอปอ่าน field ไหน — เช่นให้ App C อ่าน <code>phone</code> ด้วย แล้วดูว่าผลเปลี่ยน</li>
+      <li>เริ่มจากปิดบังเบอร์: ดูว่า oasdiff ไม่เห็นความต่าง แต่ตัวทดสอบแพ็กของแบบเดิมไม่ผ่าน</li>
+      <li>ลองลบฟิลด์เบอร์ออกจากสเปก: ดูว่าระบบชี้เครื่องมือแพ็กให้ตรวจ แม้ตัวเช็ก PR จะผ่าน</li>
+      <li>สลับไปใช้เลขออเดอร์กับเลขจัดส่ง แล้วลองติ๊กว่าแอปอื่นยังอ่านเบอร์อยู่หรือไม่</li>
     </ol>
   </div>
   <button class="bigbtn" data-page="1">เริ่มลอง ▶</button>
@@ -166,22 +167,32 @@
 
 <!-- 1: playground -->
 <section>
+  <p class="case-kicker">ห้องทดลอง · กรณี Shopee ไต้หวัน</p>
+  <h1>ลองเปลี่ยนข้อมูลออเดอร์ แล้วดูว่าใครได้รับผลกระทบ</h1>
+  <p class="lead">ใช้ข้อมูลจำลองจากเรื่องร้านแพ็กของด้านหน้า ไม่ใช่สเปกจริงของ Shopee และไม่มีการส่งแจ้งเตือนจริง</p>
   <div class="play">
     <div class="box">
       <h2>API spec ใน pull request <span class="pill tool">แก้ได้</span></h2>
       <div class="presets" id="presets"></div>
       <textarea id="editor" spellcheck="false"></textarea>
-      <div class="hint">เทียบกับ <code>base.yaml</code> (v1 ที่อยู่ใน production) · ผลอัปเดตอัตโนมัติขณะพิมพ์</div>
+      <div class="hint">เทียบกับสเปกออเดอร์จำลองก่อนเปลี่ยน · แก้ YAML ได้ ผลอัปเดตขณะพิมพ์</div>
     </div>
     <div class="right">
       <div class="box">
         <h2><span class="pill tool">เครื่องมือเดิม</span> oasdiff</h2>
         <div id="oasdiff"></div>
       </div>
+      <div class="box" id="packing-panel" hidden>
+        <h2>ทดสอบข้อมูลตอบกลับ · แยกจากการเทียบสเปก</h2>
+        <p class="case-measure" id="packing-data"></p>
+        <p class="case-measure"><strong>แพ็กแบบเดิม (ตรวจเบอร์):</strong> <span id="packing-old"></span></p>
+        <p class="case-measure"><strong>แพ็กแบบใหม่ (ตรวจเลขออเดอร์ + เลขจัดส่ง):</strong> <span id="packing-new"></span></p>
+        <p class="note" id="packing-note">การปิดบังเปลี่ยนค่า ไม่ได้เปลี่ยนชื่อหรือชนิดฟิลด์ จึงต้องทดสอบข้อมูลจริงหรือข้อมูลจำลองแยกจาก oasdiff</p>
+      </div>
       <div class="box">
-        <h2><span class="pill us">ส่วนของเรา</span> แอปไหนได้รับผลกระทบ?</h2>
+        <h2><span class="pill us">ส่วนของเรา</span> แอปไหนได้รับผลกระทบจากสเปก?</h2>
         <div class="apps" id="apps"></div>
-        <div class="note">☑ = แอปนี้อ่าน field นี้ (เดโมใช้ข้อมูลจำลอง แผนระบบจริงคือเก็บด้วย SDK) — ลองติ๊กเปลี่ยนดูได้</div>
+        <div class="note">☑ = แอปนี้อ่านข้อมูลช่องนี้ตามทะเบียนจำลอง ลองติ๊กหรือเอาติ๊กออกเพื่อดูว่ารายชื่อทีมที่ควรแจ้งเปลี่ยนอย่างไร</div>
       </div>
     </div>
   </div>
@@ -243,25 +254,12 @@
 <script src="wasm_exec.js"></script>
 <script type="module">
 import { analyze } from './analyze.js';
-import { SPECS, USAGE } from './specs.js';
+import { SPECS, USAGE, PRESETS, ENDPOINTS, SAMPLE_ORDER, checkPacking } from './shopee-specs.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ticks = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 const LVL = { 3: ['e', 'ERROR'], 2: ['w', 'WARN'], 1: ['i', 'INFO'] };
-
-const PRESETS = [
-  ['base.yaml', 'ไม่แก้ (reset)'],
-  ['1-remove.yaml', '1 · ลบ phone + /orders'],
-  ['2-deprecate.yaml', '2 · deprecate /orders'],
-  ['3-rename.yaml', '3 · rename phone'],
-  ['4-type.yaml', '4 · เปลี่ยน type total'],
-];
-// Fields each endpoint returns in base.yaml (columns of the usage checkboxes)
-const ENDPOINTS = [
-  { method: 'GET', path: '/users/{id}', fields: ['id', 'name', 'phone', 'email'] },
-  { method: 'GET', path: '/orders', fields: ['orderId', 'total'] },
-];
 
 // ---------- page switching ----------
 const sections = [...document.querySelectorAll('section')];
@@ -311,10 +309,10 @@ function renderOasdiff(res) {
 function renderApps() {
   const r = lastChanges ? analyze(lastChanges, usage) : { broken: [], warned: [] };
   const status = {};
-  for (const h of r.broken) (status[h.app] ||= { cls: 'broken', tag: '✖ พัง → แจ้งทีมนี้', why: [] }).why.push(h.reason);
-  for (const h of r.warned) (status[h.app] ||= { cls: 'warned', tag: '⚠ ต้องย้าย → ส่ง notice', why: [] }).why.push(h.reason);
+  for (const h of r.broken) (status[h.app] ||= { cls: 'broken', tag: '✖ ควรแจ้งทีมนี้', why: [] }).why.push(h.reason);
+  for (const h of r.warned) (status[h.app] ||= { cls: 'warned', tag: '⚠ ควรเตรียมย้าย', why: [] }).why.push(h.reason);
   $('apps').innerHTML = appNames.map(app => {
-    const s = status[app] || { cls: 'safe', tag: 'ไม่โดน · ไม่ส่งข้อความ', why: [] };
+    const s = status[app] || { cls: 'safe', tag: lastChanges ? 'ไม่พบผลจากสเปก' : 'ยังสรุปไม่ได้', why: [] };
     const boxes = ENDPOINTS.map(ep => `<div class="ep">${ep.method} ${esc(ep.path)}</div>` + ep.fields.map(f => {
       const on = usage.some(u => u.app === app && u.method === ep.method && u.path === ep.path && u.field === f);
       return `<label><input type="checkbox" data-app="${esc(app)}" data-path="${esc(ep.path)}" data-method="${ep.method}" data-field="${f}" ${on ? 'checked' : ''}>${f}</label>`;
@@ -339,6 +337,19 @@ function check() {
 }
 
 function loadPreset(file) {
+  const panel = $('packing-panel');
+  panel.hidden = !['base.yaml', 'mask.yaml', 'remove.yaml'].includes(file);
+  if (!panel.hidden) {
+    const order = structuredClone(SAMPLE_ORDER);
+    if (file === 'mask.yaml') order.recipient_address.phone = '****';
+    if (file === 'remove.yaml') delete order.recipient_address.phone;
+    const result = checkPacking(order);
+    const phone = order.recipient_address.phone;
+    $('packing-data').textContent = 'เบอร์ที่ได้รับ: ' + (phone ?? 'ไม่มีฟิลด์') +
+      ' · เลขออเดอร์: ' + order.order_sn + ' · เลขจัดส่ง: ' + order.tracking_number;
+    $('packing-old').textContent = result.legacy ? 'ผ่าน' : 'ไม่ผ่าน';
+    $('packing-new').textContent = result.byIds ? 'ผ่าน' : 'ไม่ผ่าน';
+  }
   $('editor').value = SPECS[file];
   document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.file === file));
   check();
@@ -348,6 +359,7 @@ $('presets').onclick = e => e.target.dataset.file && loadPreset(e.target.dataset
 
 let timer;
 $('editor').addEventListener('input', () => {
+  $('packing-panel').hidden = true;
   document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on'));
   clearTimeout(timer); timer = setTimeout(check, 250);
 });
@@ -364,9 +376,9 @@ function renderSummary() {
     const r = analyze(changes, USAGE);
     const fails = changes.some(c => c.level === 3);
     const hits = [...r.broken.map(h => '✖ ' + h.app), ...r.warned.map(h => '⚠ ' + h.app)];
-    return `<tr><td>${label}</td><td>${fails ? '✖ PR ถูกบล็อก' : '✔ PR ผ่าน'}</td><td>${hits.map(esc).join('<br>') || '—'}</td></tr>`;
+    return `<tr><td>${label}</td><td>${fails ? '✖ PR ถูกบล็อก' : '✔ PR ผ่าน'}</td><td>${hits.map(esc).join('<br>') || (f === 'mask.yaml' ? 'สเปกไม่เปลี่ยน · ตัวทดสอบแยกพบว่าแพ็กแบบเดิมไม่ผ่าน' : '—')}</td></tr>`;
   });
-  $('sumtable').innerHTML = `<tr><th>Scenario</th><th>oasdiff</th><th>ส่วนของเราแจ้ง</th></tr>${rows.join('')}`;
+  $('sumtable').innerHTML = `<tr><th>Scenario</th><th>oasdiff</th><th>ผลกระทบในเดโม</th></tr>${rows.join('')}`;
 }
 
 $('editor').value = SPECS['base.yaml'];
@@ -374,7 +386,7 @@ renderApps();
 try {
   await loadOasdiff();
   $('status').textContent = '● oasdiff v1.40.0 พร้อม (รันในเบราว์เซอร์)';
-  loadPreset('base.yaml');
+  loadPreset('mask.yaml');
   renderSummary();
 } catch (err) {
   $('status').textContent = '✖ โหลด oasdiff ไม่สำเร็จ';
