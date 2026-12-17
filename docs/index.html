@@ -86,6 +86,24 @@
   th { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
   .bigbtn { font-size: 17px; font-weight: 700; background: var(--blue); color: #fff; border: 0; padding: 10px 22px; border-radius: 10px; margin-top: 18px; }
   .foot { margin-top: 26px; font-size: 13px; color: var(--muted); }
+
+  .case-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: #8b361e; }
+  .case-card { margin: 20px 0; padding: clamp(14px, 3vw, 24px); background: #fff7ef; border: 1px solid #edc8b1; border-radius: 14px; }
+  .case-card h2 { margin-top: 0; }
+  .case-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 16px 0; }
+  .case-flow li { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .case-flow strong { display: block; }
+  .case-flow span { display: block; color: var(--muted); font-size: 14px; }
+  .case-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .case-panel > div { min-width: 0; }
+  .case-panel pre { margin: 8px 0 0; overflow: auto; font-size: 13px; }
+  .case-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .case-buttons button { padding: 8px 12px; border: 1px solid #cda88f; border-radius: 8px; background: white; color: var(--ink); font: inherit; cursor: pointer; }
+  .case-buttons button[aria-pressed="true"] { background: #82331b; color: white; }
+  .case-measure { margin: 8px 0 0; overflow-wrap: anywhere; }
+  #case-impact { font-weight: 700; color: #14613d; }
+  #case-impact[data-failed="true"] { color: #a02119; }
+  @media (max-width: 700px) { .case-flow { grid-template-columns: 1fr 1fr; } .case-panel { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -100,8 +118,32 @@
 
 <!-- 0: overview -->
 <section class="on">
-  <h1>oasdiff ตรวจว่า API เปลี่ยนอะไร — แต่ไม่รู้ว่า<u>ใคร</u>จะพัง</h1>
-  <p class="lead">หน้านี้รัน <b>oasdiff ตัวจริง</b> (คอมไพล์เป็น WebAssembly) อยู่ในเบราว์เซอร์ แล้วเอาผลไป join กับข้อมูลว่าแอปไหนอ่าน field ไหน — ลองแก้ API เองได้ ผลเปลี่ยนทันที</p>
+
+  <p class="case-kicker">กรณีศึกษาจริง · SHOPEE ไต้หวัน · 2024</p>
+  <h1>ร้านยังเห็นออเดอร์ แต่เครื่องมือแพ็กของเห็นข้อมูลผู้รับเป็นดาว</h1>
+  <p class="lead">Shopee ไต้หวันปิดบังข้อมูลผู้ซื้อในบางช่องทางจัดส่งเพื่อความเป็นส่วนตัว เครื่องมือจัดการออเดอร์ <strong>Digiwin A1</strong> ยืนยันว่าได้รับค่าที่ถูกปิดบังจาก Shopee และแนะนำให้ร้านใช้ <strong>เลขออเดอร์กับเลขจัดส่ง</strong> ตรวจว่าพัสดุตรงกับรายการ แทนการอาศัยข้อมูลผู้รับ</p>
+  <ol class="case-flow" aria-label="ขั้นตอนตั้งแต่สั่งซื้อจนถึงรับสินค้า">
+    <li><strong>1. ลูกค้าสั่งซื้อ</strong><span>เกิดเลขออเดอร์บน Shopee</span></li>
+    <li><strong>2. ร้านแพ็กของ</strong><span>เครื่องมือหลังร้านดึงข้อมูลมาจับคู่พัสดุ</span></li>
+    <li><strong>3. ขนส่งรับพัสดุ</strong><span>ใช้ข้อมูลจัดส่งและเลขพัสดุ</span></li>
+    <li><strong>4. ลูกค้ารับสินค้า</strong><span>การจับคู่พัสดุไม่ต้องอาศัยชื่อหรือเบอร์จริง</span></li>
+  </ol>
+  <p class="note">แหล่งอ้างอิง: <a href="https://seller.shopee.tw/edu/article/19979">Shopee Taiwan Seller Education</a> · <a href="https://a1.digiwin.com/noviceNew/novice-content.php?detail=577">คู่มือ Digiwin A1: สิ่งที่เครื่องมือหลังร้านได้รับและวิธีปรับงานแพ็ก</a> กรณีนี้ไม่ใช่รายงานว่า Shopee ไทยล่ม และไม่ได้อ้างโครงสร้างภายใน Shopee</p>
+  <div class="case-card">
+    <h2>ลองกดก่อนและหลัง: ทำไมดูสเปกอย่างเดียวไม่พอ?</h2>
+    <p>ตัวอย่างจำลอง: เครื่องมือแพ็กของแบบเดิมพยายามตรวจเบอร์โทรผู้รับก่อนยืนยันรายการ ฟิลด์และชนิดข้อมูลในสเปกยังเป็น <code>recipient_address.phone: string</code> เหมือนเดิม แต่ค่าที่ตอบกลับเปลี่ยน</p>
+    <div class="case-buttons" role="group" aria-label="เลือกช่วงของเหตุการณ์จำลอง">
+      <button id="case-before" type="button" aria-pressed="true">ก่อนปิดบัง</button>
+      <button id="case-after" type="button" aria-pressed="false">หลังปิดบัง</button>
+    </div>
+    <div class="case-panel" aria-live="polite" aria-atomic="true">
+      <div class="box"><strong>ข้อมูลจาก API จำลอง</strong><pre id="case-payload"></pre></div>
+      <div class="box"><strong>มุมของเครื่องมือแพ็กของ</strong><p class="case-measure" id="case-spec"></p><p class="case-measure" id="case-impact"></p><p class="case-measure" id="case-next"></p></div>
+    </div>
+    <p class="note">ใช้ข้อมูลปลอม ไม่เรียก API ของ Shopee ไม่ส่งข้อความ และไม่ใช่การทดสอบระบบจริง ขั้นตรวจค่าตอบกลับเป็นตัวอย่างทดสอบเพิ่ม ไม่ใช่ความสามารถของ oasdiff</p>
+  </div>
+  <h2>แล้วโครงการของเราช่วยตรงไหน?</h2>
+  <p>ก่อนรวมโค้ดใน PR เราใช้ <strong>oasdiff</strong> ตรวจการเปลี่ยนสเปก แล้วเทียบกับข้อมูลการใช้งานเพื่อชี้ว่าแอปใดต้องตรวจหรือย้ายก่อน ส่วนกรณีสเปกไม่เปลี่ยนอย่างการปิดบังข้อมูล ต้องมีการทดสอบค่าตอบกลับแยกต่างหาก</p>
   <div class="flow">
     <div class="box step"><span class="pill tool">input</span><b>Pull request</b><span>openapi.yaml เวอร์ชันเก่า vs ใหม่</span></div>
     <div class="arrow">→</div>
@@ -109,7 +151,7 @@
     <div class="arrow">→</div>
     <div class="box step ours"><span class="pill us">ของเรา</span><b>Impact analyzer</b><span>join กับ field-usage (SDK + SQLite) → แอปไหนโดน</span></div>
     <div class="arrow">→</div>
-    <div class="box step ours"><span class="pill us">ของเรา</span><b>แจ้ง + ติดตาม</b><span>PR comment · Slack/LINE เฉพาะทีม · ย้ายครบก่อน sunset?</span></div>
+    <div class="box step ours"><span class="pill us">ของเรา</span><b>แจ้ง + ติดตาม</b><span>แผน: สรุปใน PR และติดตามทีมที่ต้องย้าย</span></div>
   </div>
   <div class="try"><b>ลองเอง (แท็บ "ลองเอง ▶")</b>
     <ol>
@@ -139,7 +181,7 @@
       <div class="box">
         <h2><span class="pill us">ส่วนของเรา</span> แอปไหนได้รับผลกระทบ?</h2>
         <div class="apps" id="apps"></div>
-        <div class="note">☑ = แอปนี้อ่าน field นี้ (ของจริงเก็บอัตโนมัติด้วย SDK ที่ใช้ JavaScript Proxy) — ลองติ๊กเปลี่ยนดูได้</div>
+        <div class="note">☑ = แอปนี้อ่าน field นี้ (เดโมใช้ข้อมูลจำลอง แผนระบบจริงคือเก็บด้วย SDK) — ลองติ๊กเปลี่ยนดูได้</div>
       </div>
     </div>
   </div>
@@ -158,14 +200,46 @@
       <li>ออก JSON ให้โปรแกรมเราอ่านต่อ · license Apache-2.0</li></ul></div>
     <div class="box"><h2>oasdiff ทำไม่ได้ → โปรเจกต์ของเรา</h2><ul>
       <li>ไม่รู้ว่าแอปไหนอ่าน field ไหน → ลบ optional field ผ่านได้ทั้งที่มีแอปพัง</li>
-      <li>ไม่แจ้งเฉพาะทีมที่โดน → เราส่ง notice พร้อมวัน sunset + field ทดแทน</li>
-      <li>ไม่ติดตามการย้าย → เราเช็กว่าทุกทีมย้ายเสร็จก่อนลบจริง</li>
-      <li>rename = ลบ + เพิ่ม → ใช้ LLM ช่วยเดา rename และเสนอ replacement</li></ul></div>
+      <li>แผน: แจ้งเฉพาะทีมที่โดน พร้อมวันเลิกใช้และทางเลือกถ้ามี</li>
+      <li>แผน: ติดตามว่าทีมที่ได้รับผลกระทบย้ายเสร็จหรือยัง</li>
+      <li>rename มักถูกแสดงเป็นลบ + เพิ่ม; LLM เป็นเพียงไอเดียเสริม ไม่ได้ใช้ในเดโม</li></ul></div>
   </div>
   <p class="foot">Source: github.com/punkharb/api-deprecation-guard-demo · oasdiff v1.40.0 compiled to WebAssembly</p>
 </section>
 </main>
 
+
+<script>
+  (() => {
+    const before = document.getElementById('case-before');
+    const after = document.getElementById('case-after');
+    const payload = document.getElementById('case-payload');
+    const spec = document.getElementById('case-spec');
+    const impact = document.getElementById('case-impact');
+    const next = document.getElementById('case-next');
+    function render(masked) {
+      const phone = masked ? '****' : '0900000000';
+      const acceptsPhone = /^\d{10}$/.test(phone);
+      before.setAttribute('aria-pressed', String(!masked));
+      after.setAttribute('aria-pressed', String(masked));
+      payload.textContent = JSON.stringify({
+        order_sn: 'DEMO-ORDER-001',
+        recipient_address: { phone }
+      }, null, 2);
+      spec.textContent = 'เทียบสเปก: ชื่อและชนิดฟิลด์เดิม จึงไม่เห็นความต่างของค่า';
+      impact.dataset.failed = String(!acceptsPhone);
+      impact.textContent = acceptsPhone
+        ? 'ทดสอบเครื่องมือแพ็กแบบเดิม: ผ่าน (ได้ค่ารูปแบบเบอร์)'
+        : 'ทดสอบเครื่องมือแพ็กแบบเดิม: ไม่ผ่าน (ได้ **** ไม่ใช่เบอร์)';
+      next.textContent = acceptsPhone
+        ? 'ลองกด “หลังปิดบัง” เพื่อดูผลต่อขั้นตอนเดิม'
+        : 'ควรแจ้งทีมเครื่องมือแพ็กให้เปลี่ยนไปตรวจด้วยเลขออเดอร์และเลขจัดส่ง ไม่ใช่เปิดเผยเบอร์จริงอีกครั้ง';
+    }
+    before.addEventListener('click', () => render(false));
+    after.addEventListener('click', () => render(true));
+    render(false);
+  })();
+</script>
 <script src="wasm_exec.js"></script>
 <script type="module">
 import { analyze } from './analyze.js';
